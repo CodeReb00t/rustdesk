@@ -620,7 +620,7 @@ class _DesktopTabState extends State<DesktopTab>
                         if (elapsed < bind.getDoubleClickTime()) {
                           // onDoubleTap
                           toggleMaximize(isMainWindow)
-                              .then((value) => stateGlobal.setMaximized(value));
+                              .then(applyToggledMaximized);
                         }
                       }
                     : (isIncomingHomePage ? () {} : null), // Keep tap recognizer for Windows touch.
@@ -838,7 +838,7 @@ class WindowActionPanelState extends State<WindowActionPanel> {
   void _toggleMaximize() {
     toggleMaximize(widget.isMainWindow).then((maximize) {
       // update state for sub window, wc.unmaximize/maximize() will not invoke onWindowMaximize/Unmaximize
-      stateGlobal.setMaximized(maximize);
+      applyToggledMaximized(maximize);
     });
   }
 }
@@ -880,6 +880,18 @@ Future<bool> toggleMaximize(bool isMainWindow) async {
       return true;
     }
   }
+}
+
+/// Shows the state [toggleMaximize] requested in the title bar.
+///
+/// A Wayland compositor may refuse the request (Hyprland keeps a tiled window
+/// maximized). GTK reports the state it actually configures through the
+/// maximize/unmaximize window events, which update the title bar instead.
+void applyToggledMaximized(bool maximize) {
+  if (isLinux && bind.mainCurrentIsWayland()) {
+    return;
+  }
+  stateGlobal.setMaximized(maximize);
 }
 
 Future<bool> closeConfirmDialog() async {
